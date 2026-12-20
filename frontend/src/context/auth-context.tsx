@@ -1,7 +1,14 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, clearTokens, getAccessToken, getRefreshToken, setTokens } from "@/lib/api";
+import {
+  api,
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  setTokens,
+  subscribeAuthFailure,
+} from "@/lib/api";
 import type { AuthResponse, User, UserRole } from "@/types/api";
 
 interface RegisterInput {
@@ -17,6 +24,11 @@ interface UpdateProfileInput {
   shippingAddress?: string | null;
 }
 
+interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
 interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
@@ -25,6 +37,7 @@ interface AuthContextValue {
   register: (input: RegisterInput) => Promise<User>;
   logout: () => Promise<void>;
   updateProfile: (input: UpdateProfileInput) => Promise<User>;
+  changePassword: (input: ChangePasswordInput) => Promise<User>;
   refreshUser: () => Promise<void>;
 }
 
@@ -35,8 +48,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
-    const token = getAccessToken();
-    if (!token) {
+    const hasToken = Boolean(getAccessToken() || getRefreshToken());
+    if (!hasToken) {
       setUser(null);
       setIsLoading(false);
       return;
@@ -55,6 +68,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void refreshUser();
   }, [refreshUser]);
+
+  useEffect(() => {
+    return subscribeAuthFailure(() => {
+      setUser(null);
+    });
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await api.post<AuthResponse>(
@@ -96,6 +115,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return updated;
   }, []);
 
+  const changePassword = useCallback(async (input: ChangePasswordInput) => {
+    const res = await api.post<AuthResponse>("/auth/change-password", input);
+    setTokens(res.accessToken, res.refreshToken);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -106,6 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         register,
         logout,
         updateProfile,
+        changePassword,
         refreshUser,
       }}
     >

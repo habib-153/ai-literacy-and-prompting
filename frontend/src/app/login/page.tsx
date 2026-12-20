@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Loader2, LogIn } from "lucide-react";
+import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,20 +17,22 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth-context";
 import { ApiError } from "@/lib/api";
+import {
+  getSafeRedirectPath,
+  loginSchema,
+  type LoginFormValues,
+} from "@/lib/auth";
 
-const loginSchema = z.object({
-  email: z.string().email("Enter a valid email address"),
-  password: z.string().min(1, "Password is required"),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
-
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
-  const { login } = useAuth();
+  const searchParams = useSearchParams();
+  const nextPath = getSafeRedirectPath(searchParams.get("next"), "/profile");
+  const { login, isAuthenticated, isLoading } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -43,11 +44,17 @@ export default function LoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace(nextPath);
+    }
+  }, [isAuthenticated, isLoading, nextPath, router]);
+
   async function onSubmit(values: LoginFormValues) {
     setServerError(null);
     try {
       await login(values.email, values.password);
-      router.push("/profile");
+      router.push(nextPath);
     } catch (err) {
       setServerError(
         err instanceof ApiError
@@ -58,9 +65,23 @@ export default function LoginPage() {
   }
 
   function fillDemo(email: string) {
-    setValue("email", email);
-    setValue("password", "Password123!");
+    setServerError(null);
+    setValue("email", email, { shouldValidate: true });
+    setValue("password", "Password123!", { shouldValidate: true });
   }
+
+  if (isLoading || isAuthenticated) {
+    return (
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-12">
+        <Skeleton className="h-[420px] w-full" />
+      </div>
+    );
+  }
+
+  const registerHref =
+    nextPath !== "/profile"
+      ? `/register?next=${encodeURIComponent(nextPath)}`
+      : "/register";
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-12">
@@ -108,14 +129,29 @@ export default function LoginPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Enter password"
-                autoComplete="current-password"
-                aria-invalid={Boolean(errors.password)}
-                {...register("password")}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter password"
+                  autoComplete="current-password"
+                  className="pr-10"
+                  aria-invalid={Boolean(errors.password)}
+                  {...register("password")}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-sm p-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
               {errors.password && (
                 <p className="text-xs text-[var(--accent-danger)]">
                   {errors.password.message}
@@ -158,7 +194,7 @@ export default function LoginPage() {
             <p className="text-center text-sm text-[var(--ink-secondary)]">
               New to ShopAI?{" "}
               <Link
-                href="/register"
+                href={registerHref}
                 className="font-medium text-[var(--accent-primary)] hover:underline"
               >
                 Create an account
@@ -168,5 +204,19 @@ export default function LoginPage() {
         </form>
       </Card>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-12">
+          <Skeleton className="h-[420px] w-full" />
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }

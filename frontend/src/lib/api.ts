@@ -41,6 +41,20 @@ export function clearTokens() {
   window.localStorage.removeItem(REFRESH_TOKEN_KEY);
 }
 
+type AuthFailureListener = () => void;
+const authFailureListeners = new Set<AuthFailureListener>();
+
+export function subscribeAuthFailure(listener: AuthFailureListener): () => void {
+  authFailureListeners.add(listener);
+  return () => {
+    authFailureListeners.delete(listener);
+  };
+}
+
+function notifyAuthFailure() {
+  authFailureListeners.forEach((listener) => listener());
+}
+
 let refreshPromise: Promise<string | null> | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
@@ -59,6 +73,7 @@ async function refreshAccessToken(): Promise<string | null> {
 
       if (!res.ok) {
         clearTokens();
+        notifyAuthFailure();
         return null;
       }
 
@@ -69,9 +84,11 @@ async function refreshAccessToken(): Promise<string | null> {
       }
 
       clearTokens();
+      notifyAuthFailure();
       return null;
     } catch {
       clearTokens();
+      notifyAuthFailure();
       return null;
     } finally {
       refreshPromise = null;

@@ -21,8 +21,12 @@
   - `/frontend`: Next.js App Router + Tailwind + shadcn/ui primitives + typed API client with Bearer auto-refresh + Auth Context + `/login`, `/register`, `/profile` + skeleton route shells.
 
 ### Phase 2 — Customer Shopping Experience (Parallel Frontend Sprint)
-- **Faiyaz (`feat/faiyaz-catalog`):**
-  - Replace `/products` and `/products/[id]` route shells with full catalog browsing, debounced search, category/price/rating filters, sort controls, `< 2s` skeleton loading states, and detailed product pages with "Add to Cart".
+- **Habibur Rahman (Auth Hardening & Automated QA):**
+  - Hardened `/backend` Auth (`POST /api/auth/change-password`, atomic refresh-token rotation, `http`/`https`-only `avatarUrl` validation).
+  - Hardened `/frontend` Auth (shared Zod schemas & open-redirect protection in `src/lib/auth.ts`, `subscribeAuthFailure` sync, refresh-only session restore, password visibility toggles, `/profile` Security & Password card).
+  - Added automated test suites: `backend/tests/auth.test.ts` (9/9 passing) and `frontend/tests/auth.test.ts` (5/5 passing).
+- **Faiyaz (`feat/faiyaz-catalog` — Merged PR #1):**
+  - Replaced `/products` and `/products/[id]` route shells with full catalog browsing, debounced search, category/price/rating filters, sort controls, `< 2s` skeleton loading states, and detailed product pages with "Add to Cart".
 - **Jabir (`feat/jabir-cart-checkout`):**
   - Replace `/cart`, `/checkout`, and `/orders` route shells with live cart quantity updates/removal, shipping form + sandbox/mock payment selector (Zod + React Hook Form), and order tracking timeline (`PENDING` -> `CONFIRMED` -> `SHIPPED` -> `DELIVERED`).
 

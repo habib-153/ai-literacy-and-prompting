@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Loader2, UserPlus } from "lucide-react";
+import { Eye, EyeOff, Loader2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,28 +17,23 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth-context";
 import { ApiError } from "@/lib/api";
+import {
+  getSafeRedirectPath,
+  registerSchema,
+  type RegisterFormValues,
+} from "@/lib/auth";
 
-const registerSchema = z
-  .object({
-    name: z.string().trim().min(2, "Name must be at least 2 characters"),
-    email: z.string().email("Enter a valid email address"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
-    confirmPassword: z.string(),
-    role: z.enum(["CUSTOMER", "SELLER"]),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
-
-type RegisterFormValues = z.infer<typeof registerSchema>;
-
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
-  const { register: registerAccount } = useAuth();
+  const searchParams = useSearchParams();
+  const nextPath = getSafeRedirectPath(searchParams.get("next"), "/profile");
+  const { register: registerAccount, isAuthenticated, isLoading } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const {
     register,
@@ -56,6 +50,12 @@ export default function RegisterPage() {
     },
   });
 
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace(nextPath);
+    }
+  }, [isAuthenticated, isLoading, nextPath, router]);
+
   async function onSubmit(values: RegisterFormValues) {
     setServerError(null);
     try {
@@ -65,7 +65,7 @@ export default function RegisterPage() {
         password: values.password,
         role: values.role,
       });
-      router.push("/profile");
+      router.push(nextPath);
     } catch (err) {
       setServerError(
         err instanceof ApiError
@@ -74,6 +74,19 @@ export default function RegisterPage() {
       );
     }
   }
+
+  if (isLoading || isAuthenticated) {
+    return (
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-12">
+        <Skeleton className="h-[540px] w-full" />
+      </div>
+    );
+  }
+
+  const loginHref =
+    nextPath !== "/profile"
+      ? `/login?next=${encodeURIComponent(nextPath)}`
+      : "/login";
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-12">
@@ -144,21 +157,36 @@ export default function RegisterPage() {
               >
                 <option value="CUSTOMER">Customer (Browse &amp; Shop)</option>
                 <option value="SELLER">
-                  Seller / Admin (Manage Products &amp; Orders)
+                  Seller (Manage Products &amp; Orders)
                 </option>
               </select>
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Minimum 8 characters"
-                autoComplete="new-password"
-                aria-invalid={Boolean(errors.password)}
-                {...register("password")}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Minimum 8 characters"
+                  autoComplete="new-password"
+                  className="pr-10"
+                  aria-invalid={Boolean(errors.password)}
+                  {...register("password")}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-sm p-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
               {errors.password && (
                 <p className="text-xs text-[var(--accent-danger)]">
                   {errors.password.message}
@@ -168,14 +196,33 @@ export default function RegisterPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                placeholder="Re-enter password"
-                autoComplete="new-password"
-                aria-invalid={Boolean(errors.confirmPassword)}
-                {...register("confirmPassword")}
-              />
+              <div className="relative">
+                <Input
+                  id="confirmPassword"
+                  type={showConfirm ? "text" : "password"}
+                  placeholder="Re-enter password"
+                  autoComplete="new-password"
+                  className="pr-10"
+                  aria-invalid={Boolean(errors.confirmPassword)}
+                  {...register("confirmPassword")}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm((prev) => !prev)}
+                  aria-label={
+                    showConfirm
+                      ? "Hide confirm password"
+                      : "Show confirm password"
+                  }
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-sm p-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                >
+                  {showConfirm ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
               {errors.confirmPassword && (
                 <p className="text-xs text-[var(--accent-danger)]">
                   {errors.confirmPassword.message}
@@ -194,7 +241,7 @@ export default function RegisterPage() {
             <p className="text-center text-sm text-[var(--ink-secondary)]">
               Already have an account?{" "}
               <Link
-                href="/login"
+                href={loginHref}
                 className="font-medium text-[var(--accent-primary)] hover:underline"
               >
                 Sign in
@@ -204,5 +251,19 @@ export default function RegisterPage() {
         </form>
       </Card>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-4 py-12">
+          <Skeleton className="h-[540px] w-full" />
+        </div>
+      }
+    >
+      <RegisterForm />
+    </Suspense>
   );
 }

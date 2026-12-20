@@ -49,6 +49,15 @@ await api.post("/cart/items", { productId: "...", quantity: 1 });
 
 ## 5. Endpoint Quick Reference
 
+### Auth (Habibur — Hardened & Tested)
+- `POST /api/auth/register` — Body: `{ name, email, password, role?: "CUSTOMER" | "SELLER" }` (`ADMIN` self-assignment blocked)
+- `POST /api/auth/login` — Body: `{ email, password }` -> `{ user, accessToken, refreshToken }`
+- `POST /api/auth/refresh` — Body: `{ refreshToken }` (atomic DB rotation; reused/concurrent tokens rejected with `401`)
+- `POST /api/auth/logout` — Body: `{ refreshToken? }` (idempotent; revokes stored refresh token)
+- `GET /api/auth/me` (`requireAuth`) — Returns sanitized `User` (no `passwordHash`)
+- `PATCH /api/auth/me` (`requireAuth`) — Body: `{ name?, avatarUrl?, shippingAddress? }` (`avatarUrl` restricted to `http://` / `https://`)
+- `POST /api/auth/change-password` (`requireAuth`) — Body: `{ currentPassword, newPassword }`, revokes all prior refresh tokens, returns fresh `{ user, accessToken, refreshToken }`
+
 ### Products (Faiyaz & Rishi)
 - `GET /api/products` — Query params: `search`, `category`, `minPrice`, `maxPrice`, `minRating`, `sort` (`newest` | `price_asc` | `price_desc` | `rating_desc`), `page`, `limit`
   - Returns: `{ items: Product[], total: number, page: number, limit: number, totalPages: number, categories: string[] }`
