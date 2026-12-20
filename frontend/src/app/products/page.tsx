@@ -1,23 +1,17 @@
-import { RouteShell } from "@/components/layout/route-shell";
+import type { Metadata } from "next";
+import { CatalogView } from "@/components/catalog/catalog-view";
+import { filtersFromParams } from "@/lib/catalog";
 
-export default function ProductsPage() {
-  return (
-    <RouteShell
-      title="Product Catalog"
-      route="/products"
-      phase="Phase 2"
-      owner="Faiyaz"
-      description="Searchable, filterable product catalog with category, price range, rating filters, and < 2s skeleton loading."
-      endpoints={[
-        "GET /api/products?search=&category=&minPrice=&maxPrice=&minRating=&sort=",
-        "POST /api/cart/items",
-      ]}
-      checklist={[
-        "Debounced search bar + category filter pills",
-        "Min/Max price & minimum rating filter controls",
-        "Sort selector (newest, price low-high, price high-low, top rated)",
-        "Responsive product cards with quick Add to Cart & skeleton loader",
-      ]}
-    />
-  );
+export const metadata: Metadata = {
+  title: "Catalog — ShopAI",
+  description: "Search and filter the ShopAI product catalog.",
+};
+
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const initialFilters = filtersFromParams(await searchParams);
+  return <CatalogView initialFilters={initialFilters} />;
 }
