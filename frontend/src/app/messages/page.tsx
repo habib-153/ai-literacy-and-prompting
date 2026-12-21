@@ -1,23 +1,23 @@
-import { RouteShell } from "@/components/layout/route-shell";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { MessagesView } from "@/components/messages/messages-view";
+
+export const metadata: Metadata = {
+  title: "Messages — ShopAI",
+};
 
 export default function MessagesPage() {
   return (
-    <RouteShell
-      title="Real-Time Messaging"
-      route="/messages"
-      phase="Phase 3"
-      owner="Rishi + Habibur"
-      description="Buyer-seller and customer support chat powered by Socket.io with persistent REST message history."
-      endpoints={[
-        "GET /api/messages/:roomId",
-        "POST /api/messages/:roomId",
-        "Socket.io: chat:join, chat:leave, chat:message, chat:typing",
-      ]}
-      checklist={[
-        "Room switcher sidebar (support-general + product rooms via ?room=)",
-        "Load message history via REST and stream live updates over Socket.io",
-        "Typing indicators and automatic REST fallback when socket is offline",
-      ]}
-    />
+    <Suspense
+      fallback={
+        <div className="mx-auto grid max-w-7xl gap-4 px-4 py-10 sm:px-6 lg:grid-cols-[280px_1fr] lg:px-8">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-[480px] w-full" />
+        </div>
+      }
+    >
+      <MessagesView />
+    </Suspense>
   );
 }
