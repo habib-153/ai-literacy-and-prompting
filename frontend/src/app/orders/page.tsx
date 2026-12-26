@@ -1,22 +1,12 @@
-import { RouteShell } from "@/components/layout/route-shell";
+import type { Metadata } from "next";
+import { OrdersView } from "@/components/commerce/orders-view";
+
+export const metadata: Metadata = {
+  title: "Orders — ShopAI",
+  description:
+    "Track fulfillment progress, payment references, and line items for your orders.",
+};
 
 export default function OrdersPage() {
-  return (
-    <RouteShell
-      title="Order History & Tracking"
-      route="/orders"
-      phase="Phase 2"
-      owner="Jabir"
-      description="View placed orders with line-item breakdowns and live 4-stage fulfillment status tracking."
-      endpoints={[
-        "GET /api/orders",
-        "GET /api/orders/:id",
-      ]}
-      checklist={[
-        "Protected route displaying user's order history",
-        "Visual 4-step status tracker: PENDING -> CONFIRMED -> SHIPPED -> DELIVERED",
-        "Payment reference, shipping destination, and line-item summary",
-      ]}
-    />
-  );
+  return <OrdersView />;
 }
